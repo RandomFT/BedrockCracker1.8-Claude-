@@ -18,6 +18,9 @@ public record Design(
 	int defaultDelay,
 	int instantLineCalls,
 
+	// Whether the tile entities are in the order the game loads them: only when read from a saved world
+	boolean worldOrder,
+
 	@JsonSerialize(keyUsing = ChunkPos.KeySerializer.class)
 	@JsonDeserialize(keyUsing = ChunkPos.KeyDeserializer.class)
 	HashMap<ChunkPos, ChunkData> chunkMap

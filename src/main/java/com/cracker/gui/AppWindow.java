@@ -19,6 +19,7 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
@@ -27,6 +28,9 @@ import javax.swing.UIManager;
 
 import com.cracker.manipulation.Reversal;
 import com.cracker.manipulation.Simulation;
+import com.cracker.minecraft.BlockPos;
+import com.cracker.minecraft.ChunkPos;
+import com.cracker.minecraft.MinecraftVersion;
 import com.cracker.profiles.Profile;
 import com.cracker.profiles.ProfileStorage;
 import com.cracker.settings.ReversalSettings;
@@ -37,9 +41,12 @@ import com.cracker.translation.OperationKey;
 import com.cracker.translation.Translations;
 import com.cracker.design.Design;
 import com.cracker.design.DesignStorage;
+import com.cracker.design.HopperChunks;
 import com.cracker.exception.AppException;
 import com.cracker.exception.ExceptionHandler;
+import com.cracker.gui.components.NumberField;
 import com.cracker.gui.components.TexturedPanel;
+import com.cracker.gui.dialog.HopperPickerDialog;
 import com.cracker.gui.dialog.InfoDialog;
 import com.cracker.gui.dialog.ProfileCreationDialog;
 import com.cracker.gui.info.InfoPanel;
@@ -134,6 +141,7 @@ public class AppWindow  extends JFrame {
         settingsPanel.setStatusListener(this::setStatus);
         reversalPanel.setStatusListener(this::setStatus);
         reversalPanel.setRunListener(this::runClicked);
+        reversalPanel.setPickListener(this::pickHoppers);
         
         settingsPanel.setBottomBarLeftComponent(new ProfilePanel());
         
@@ -407,14 +415,43 @@ public class AppWindow  extends JFrame {
         	Settings settings = settingsPanel.generateSettings();
         	ReversalSettings reversalSettings = reversalPanel.generateSettings();
         	
+        	/* What the design knows about the chunk of the hoppers, when coordinates are used. */
+        	List<BlockPos> tileEntities = List.of();
+        	boolean worldOrder = false;
+        	
+        	if (reversalSettings.useCoordinates()) {
+        		Design hopperDesign = settingsPanel.selectedDesign();
+        		ChunkPos control = settingsPanel.typedControlChunk();
+        		
+        		if (hopperDesign != null && control != null) {
+        			BlockPos first = Reversal.hopperBlock(reversalSettings.hopperCoordinates().get(0),
+        					settings.minecraftSettings().version());
+        			tileEntities = HopperChunks.tileEntities(hopperDesign, control, first);
+        			worldOrder = hopperDesign.worldOrder();
+        		}
+        		
+        		if (reversalSettings.tileEntities() == null) {
+        			if (tileEntities.isEmpty()) {
+        				throw new AppException(OperationKey.PARSE_GUI, ErrorKey.NO_TILE_ENTITY_COUNT);
+        			}
+        			reversalSettings = new ReversalSettings(true, tileEntities.size(),
+        					reversalSettings.hopperCoordinates());
+        		}
+        	}
+        	
 	        List<Integer> readings = reversalPanel.generateReadings();
 	        
             checkRestrictions(settings);
 	        
 	        Reversal reversal = new Reversal(reversalSettings, readings, settings.minecraftSettings().version());
+	        if (worldOrder) reversal.setGameOrder(tileEntities);
 	        reversal.reverseSeed();
 	        
-	        Design design = DesignStorage.INSTANCE.getDesign(settings.designSettings().designName());
+	        // In 1.8 the design is only needed to simulate mob spawning.
+	        Design design = settings.minecraftSettings().version() == MinecraftVersion.v1_8_to_1_8_9
+	        		&& !settings.mobSpawningSettings().mobSpawning()
+	        		? null
+	        		: DesignStorage.INSTANCE.getDesign(settings.designSettings().designName());
             
         	Simulation sim = new Simulation(settings, reversal.getReversedSeed(), design);
         	sim.simulate();
@@ -427,6 +464,50 @@ public class AppWindow  extends JFrame {
 	    	statusLabel.setText(e.getMessage());	
 	    	ExceptionHandler.handle(e);
 	    }
+    }
+    
+    /* Fills the hopper coordinates by numbering the hoppers on the design. */
+    private void pickHoppers() {
+    	try {
+    		Design design = settingsPanel.selectedDesign();
+    		
+    		if (design == null) throw new AppException(OperationKey.PICK_HOPPERS, ErrorKey.NO_DESIGN_SELECTED);
+    		
+    		ChunkPos control = settingsPanel.typedControlChunk();
+    		if (control == null) control = askControlChunk();
+    		if (control == null) return;
+    		
+    		HopperPickerDialog.Choice choice = HopperPickerDialog.display(design, control);
+    		
+    		if (choice != null) {
+    			reversalPanel.loadHoppers(choice.blocks(), settingsPanel.selectedVersion(), choice.tileEntities());
+    		}
+    		
+    	} catch (AppException e) {
+    		statusLabel.setText(e.getMessage());
+    		ExceptionHandler.handle(e);
+    	}
+    }
+    
+    /* Asked when the settings tab does not have it; null if the user cancels. */
+    private ChunkPos askControlChunk() throws AppException {
+    	
+    	NumberField chunkX = new NumberField(5);
+    	NumberField chunkZ = new NumberField(5);
+    	
+    	JPanel panel = new JPanel();
+    	panel.add(new JLabel(Translations.INSTANCE.get(MessageKey.CONTROL_CHUNK)));
+    	panel.add(chunkX);
+    	panel.add(chunkZ);
+    	
+    	if (JOptionPane.showConfirmDialog(this, panel, Translations.INSTANCE.get(OperationKey.PICK_HOPPERS),
+    			JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return null;
+    	
+    	try {
+    		return new ChunkPos(Integer.parseInt(chunkX.getText().trim()), Integer.parseInt(chunkZ.getText().trim()));
+    	} catch (NumberFormatException e) {
+    		throw new AppException(OperationKey.PARSE_GUI, ErrorKey.INVALID_NUMBER_FORMAT, e);
+    	}
     }
     
     /*

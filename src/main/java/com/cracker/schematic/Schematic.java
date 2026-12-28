@@ -18,7 +18,16 @@ public final class Schematic {
     }
   }
 
-  public record SchematicData(int width, int height, int length, byte[] blocks, byte[] data) {
+  /* Position of a tile entity inside the area. */
+  public record TileEntity(int x, int y, int z) {}
+
+  /* heights and tileEntities are only known when the area comes from a saved world; otherwise they are null. */
+  public record SchematicData(int width, int height, int length, byte[] blocks, byte[] data, int originY,
+      int[] heights, List<TileEntity> tileEntities) {
+
+    public SchematicData(int width, int height, int length, byte[] blocks, byte[] data, int originY) {
+      this(width, height, length, blocks, data, originY, null, null);
+    }
 
     public int getBlockId(int x, int y, int z) {
       return blocks[y * width * length + z * width + x] & 0xFF;
@@ -70,6 +79,7 @@ public final class Schematic {
 
       // Parse tags
       int width = 0, height = 0, length = 0;
+      int originY = 0; // WorldEdit: world height of the lowest layer
       byte[] blocks = null;
       byte[] blockData = null;
 
@@ -107,6 +117,9 @@ public final class Schematic {
                 break;
               case "Length":
                 length = i;
+                break;
+              case "WEOriginY":
+                originY = i;
                 break;
             }
             break;
@@ -148,7 +161,7 @@ public final class Schematic {
         	);
       }
 
-      return new SchematicData(width, height, length, blocks, blockData);
+      return new SchematicData(width, height, length, blocks, blockData, originY);
       
     } catch (IOException e) {
     	throw new AppException(

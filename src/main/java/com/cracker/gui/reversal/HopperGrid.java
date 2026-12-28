@@ -20,6 +20,7 @@ import com.cracker.exception.AppException;
 import com.cracker.gui.components.NumberField;
 import com.cracker.manipulation.Reversal;
 import com.cracker.minecraft.BlockPos;
+import com.cracker.minecraft.MinecraftVersion;
 import com.cracker.translation.ErrorKey;
 import com.cracker.translation.OperationKey;
 import com.formdev.flatlaf.FlatClientProperties;
@@ -262,6 +263,22 @@ public class HopperGrid extends JPanel {
     		hopperPosYFields[i].setText(Integer.toString(coordinates.get(i).y));
     		hopperPosZFields[i].setText(Integer.toString(coordinates.get(i).z));
     	}
+    }
+    
+    /* Fills the fields from block coordinates, the way each version expects them to be typed. */
+    public void loadBlocks(List<BlockPos> blocks, MinecraftVersion version) {
+    	
+    	for (int i = 0; i < Reversal.HOPPERS; i++) {
+    		hopperPosXFields[i].setText(typed(blocks.get(i).x, version));
+    		hopperPosYFields[i].setText(Integer.toString(blocks.get(i).y));
+    		hopperPosZFields[i].setText(typed(blocks.get(i).z, version));
+    	}
+    }
+    
+    /* The inverse of Reversal.hopperBlock: before 1.8 negative coordinates are typed one higher, "-0" included. */
+    private static String typed(int block, MinecraftVersion version) {
+    	if (version == MinecraftVersion.v1_8_to_1_8_9 || block >= 0) return Integer.toString(block);
+    	return block == -1 ? "-0" : Integer.toString(block + 1);
     }
     
     public void fillRandomly() {

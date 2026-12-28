@@ -194,6 +194,11 @@ public class DesignSettingsPanel extends JPanel {
     	}
     }
     
+    /* The design chosen in the box, or null. */
+    public Design selectedDesign() {
+    	return availableDesigns.get((String) designBox.getSelectedItem());
+    }
+
     public DesignSettings parseSettings() throws AppException {
     	try {
     		String designName;

@@ -57,6 +57,10 @@ public class MinecraftSettingsPanel extends JPanel {
 	    versionListener = listener;
 	}
 	
+	public MinecraftVersion selectedVersion() {
+		return (MinecraftVersion) versionBox.getSelectedItem();
+	}
+	
 	public void notifyVersionChange() {
 		versionListener.accept((MinecraftVersion) versionBox.getSelectedItem());
 	}

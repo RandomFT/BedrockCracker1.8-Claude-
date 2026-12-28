@@ -13,6 +13,8 @@ public enum OperationKey {
 	LOAD_DESIGN("operation.loadDesign"),
 	DELETE_DESIGN("operation.deleteDesign"),
 	READ_SCHEMATIC("operation.readSchematic"),
+	READ_WORLD("operation.readWorld"),
+	PICK_HOPPERS("operation.pickHoppers"),
 	OPEN_URL("operation.openUrl"),
 	CLEAR_FIELDS("operation.clearFields");
 

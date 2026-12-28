@@ -40,6 +40,8 @@ public enum MessageKey {
 	MOB_SPAWNING("gui.tab.settings.mobSpawning"),
 	MOB_SWITCHES("gui.tab.settings.mobSwitches"),
 	CONTROL_CHUNK("gui.tab.settings.controlChunk"),
+	PLAYER_POSITION("gui.tab.settings.playerPosition"),
+	WORLD_SPAWN("gui.tab.settings.worldSpawn"),
 
 	HOPPER_READINGS("gui.tab.reversal.hopperReadings"),
 	USE_COORDINATES("gui.tab.reversal.useCoordinates"),
@@ -51,6 +53,12 @@ public enum MessageKey {
 	CANCEL("gui.button.cancel"),
 	SAVE("gui.button.save"),
 	SCHEMATIC("gui.button.schematic"),
+	WORLD("gui.button.world"),
+	PICK_HOPPERS("gui.button.pickHoppers"),
+	
+	PICKER_HELP("operation.pickHoppers.dialog.help"),
+	PICKER_COUNT("operation.pickHoppers.dialog.count"),
+	PICKER_CHUNKS("operation.pickHoppers.dialog.differentChunks"),
 
 	HOSTILE("gui.mob.hostile"),
 	PASSIVE("gui.mob.passive"),

@@ -16,6 +16,7 @@ import com.cracker.exception.AppException;
 import com.cracker.gui.components.IconTitledBorder;
 import com.cracker.gui.components.InfoLabel;
 import com.cracker.gui.components.NumberField;
+import com.cracker.minecraft.BlockPos;
 import com.cracker.minecraft.ChunkPos;
 import com.cracker.minecraft.MobType;
 import com.cracker.settings.MobSpawningSettings;
@@ -49,6 +50,12 @@ public class MobSpawningSettingsPanel extends JPanel {
     		new JCheckBox()};
 	private final JTextField controlChunkXField = new NumberField(4);
 	private final JTextField controlChunkZField = new NumberField(4);
+	
+	// 1.8: position of the player and, optionally, of the world spawn
+	private final InfoLabel playerPosLabel = new InfoLabel();
+	private final InfoLabel worldSpawnLabel = new InfoLabel();
+	private final JTextField[] playerPosFields = {new NumberField(6, true), new NumberField(4, true), new NumberField(6, true)};
+	private final JTextField[] worldSpawnFields = {new NumberField(4), new NumberField(4), new NumberField(4)};
 	
 	public MobSpawningSettingsPanel() {
 
@@ -111,6 +118,47 @@ public class MobSpawningSettingsPanel extends JPanel {
 	    	add(controlChunkLabel);
 	    	add(Box.createVerticalStrut(5));
 	        add(controlChunkRow);
+	        
+	        // Same grid cell, so the rows keep their natural height
+	        add(Box.createVerticalStrut(5));
+	        add(new PositionEntryPanel(playerPosLabel, playerPosFields));
+	        add(Box.createVerticalStrut(5));
+	        add(new PositionEntryPanel(worldSpawnLabel, worldSpawnFields));
+		}
+	}
+	
+	private class PositionEntryPanel extends JPanel {
+		
+		private PositionEntryPanel(InfoLabel label, JTextField[] fields) {
+			
+			setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+			
+			JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 0));
+			for (JTextField field : fields) row.add(field);
+			
+			add(label);
+			add(Box.createVerticalStrut(5));
+			add(row);
+		}
+	}
+	
+	/* The three coordinates of a row, or null if the row is empty. */
+	private static double[] parsePosition(JTextField[] fields) {
+		
+		if (fields[0].getText().isBlank() && fields[1].getText().isBlank() && fields[2].getText().isBlank()) return null;
+		
+		double[] position = new double[3];
+		for (int i = 0; i < 3; i++) position[i] = Double.parseDouble(fields[i].getText().trim().replace(',', '.'));
+		return position;
+	}
+	
+	/* The control chunk as typed, or null if it is missing or not a number. */
+	public ChunkPos typedControlChunk() {
+		try {
+			return new ChunkPos(Integer.parseInt(controlChunkXField.getText().trim()),
+					Integer.parseInt(controlChunkZField.getText().trim()));
+		} catch (NumberFormatException e) {
+			return null;
 		}
 	}
 	
@@ -133,11 +181,18 @@ public class MobSpawningSettingsPanel extends JPanel {
 			int controlChunkZ = !mobSpawning ? 0 : Integer.parseInt(controlChunkZField.getText().trim());
 			
 			ChunkPos controlChunk = new ChunkPos(controlChunkX, controlChunkZ);
+			
+			double[] playerPos = !mobSpawning ? null : parsePosition(playerPosFields);
+			double[] spawn = !mobSpawning ? null : parsePosition(worldSpawnFields);
+			
+			BlockPos worldSpawn = spawn == null ? null : new BlockPos((int) spawn[0], (int) spawn[1], (int) spawn[2]);
 	    	
 	    	return new MobSpawningSettings(
 	    			mobSpawning,
 	    			switches,
-	    			controlChunk);
+	    			controlChunk,
+	    			playerPos,
+	    			worldSpawn);
 	    	
 	    } catch (NumberFormatException e) {
 	    	throw new AppException(
@@ -158,6 +213,14 @@ public class MobSpawningSettingsPanel extends JPanel {
 		controlChunkXField.setText(mobSpawningSettings.mobSpawning() ? String.valueOf(mobSpawningSettings.controlChunkPos().getX()) : "");
 		controlChunkZField.setText(mobSpawningSettings.mobSpawning() ? String.valueOf(mobSpawningSettings.controlChunkPos().getZ()) : "");
 		
+		
+		double[] playerPos = mobSpawningSettings.playerPos();
+		for (int i = 0; i < 3; i++) playerPosFields[i].setText(playerPos == null ? "" : String.valueOf(playerPos[i]));
+		
+		BlockPos spawn = mobSpawningSettings.worldSpawn();
+		int[] values = spawn == null ? null : new int[] {spawn.x, spawn.y, spawn.z};
+		for (int i = 0; i < 3; i++) worldSpawnFields[i].setText(values == null ? "" : String.valueOf(values[i]));
+		
 		refreshPlaceholders();
 	}
 	
@@ -170,6 +233,9 @@ public class MobSpawningSettingsPanel extends JPanel {
 
 	    controlChunkXField.setText("");
 	    controlChunkZField.setText("");
+	    
+	    for (JTextField field : playerPosFields) field.setText("");
+	    for (JTextField field : worldSpawnFields) field.setText("");
 	}
 	
 	public void refreshPlaceholders() {
@@ -185,6 +251,14 @@ public class MobSpawningSettingsPanel extends JPanel {
         
         controlChunkXField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, !mobSpawning ? "-" : "X");
         controlChunkZField.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, !mobSpawning ? "-" : "Z");
+        
+        String[] axes = {"X", "Y", "Z"};
+        for (int i = 0; i < 3; i++) {
+        	for (JTextField field : new JTextField[] {playerPosFields[i], worldSpawnFields[i]}) {
+        		field.setEnabled(mobSpawning);
+        		field.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, !mobSpawning ? "-" : axes[i]);
+        	}
+        }
 	}
 	
 	public void setDevMode(Boolean dev) {
@@ -204,6 +278,12 @@ public class MobSpawningSettingsPanel extends JPanel {
     	//controlChunkLabel.setToolTipIcon(new ImageIcon(getClass().getResource("/images/tile_dark.png")));
     	controlChunkLabel.setToolTipTitle(Translations.INSTANCE.get(MessageKey.CONTROL_CHUNK));
     	controlChunkLabel.setToolTipDescription(Translations.INSTANCE.get(MessageKey.CONTROL_CHUNK.tooltipKey()));
+    	
+    	for (var entry : Map.of(playerPosLabel, MessageKey.PLAYER_POSITION, worldSpawnLabel, MessageKey.WORLD_SPAWN).entrySet()) {
+    		entry.getKey().setText(Translations.INSTANCE.get(entry.getValue()));
+    		entry.getKey().setToolTipTitle(Translations.INSTANCE.get(entry.getValue()));
+    		entry.getKey().setToolTipDescription(Translations.INSTANCE.get(entry.getValue().tooltipKey()));
+    	}
     	
         mobSwitchChecks[0].setText(Translations.INSTANCE.get(MessageKey.HOSTILE));
         mobSwitchChecks[1].setText(Translations.INSTANCE.get(MessageKey.PASSIVE));

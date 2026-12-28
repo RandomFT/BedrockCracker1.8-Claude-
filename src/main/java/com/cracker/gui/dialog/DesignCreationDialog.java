@@ -19,6 +19,9 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSeparator;
 import javax.swing.JTextField;
@@ -32,6 +35,7 @@ import com.cracker.minecraft.Minecraft;
 import com.cracker.minecraft.MinecraftVersion;
 import com.cracker.schematic.Schematic;
 import com.cracker.schematic.Schematic.SchematicData;
+import com.cracker.schematic.WorldReader;
 import com.cracker.translation.ErrorKey;
 import com.cracker.translation.MessageKey;
 import com.cracker.translation.OperationKey;
@@ -56,6 +60,7 @@ public class DesignCreationDialog extends JPanel {
 	
 	private JButton saveButton = new JButton();
 	private JButton schematicButton = new JButton();
+	private JButton worldButton = new JButton();
 	
 	private final SchematicRender schematicViewer = new SchematicRender();
 	private SchematicData schematicData;
@@ -199,6 +204,9 @@ public class DesignCreationDialog extends JPanel {
             
             saveButton.addActionListener(e -> generateJson());
             
+            worldButton.addActionListener(e -> loadWorld());
+            
+            buttonPanel.add(worldButton);
             buttonPanel.add(schematicButton);
             buttonPanel.add(saveButton);
             
@@ -241,6 +249,52 @@ public class DesignCreationDialog extends JPanel {
         	ExceptionHandler.handle(e);
         }
     }
+	
+	/* Reads the area around the control chunk from a saved world instead of a schematic. */
+	private void loadWorld() {
+		
+		JFileChooser chooser = new JFileChooser(savesDirectory());
+		chooser.setDialogTitle(Translations.INSTANCE.get(OperationKey.READ_WORLD));
+		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+		
+		if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+		
+		NumberField chunkX = new NumberField(5);
+		NumberField chunkZ = new NumberField(5);
+		
+		JPanel chunkPanel = new JPanel();
+		chunkPanel.add(new JLabel(Translations.INSTANCE.get(MessageKey.CONTROL_CHUNK)));
+		chunkPanel.add(chunkX);
+		chunkPanel.add(chunkZ);
+		
+		if (JOptionPane.showConfirmDialog(this, chunkPanel, Translations.INSTANCE.get(OperationKey.READ_WORLD),
+				JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+		
+		try {
+			schematicData = WorldReader.load(chooser.getSelectedFile(),
+					Integer.parseInt(chunkX.getText().trim()), Integer.parseInt(chunkZ.getText().trim()));
+			schematicViewer.loadSchematic(schematicData);
+			saveButton.setEnabled(true);
+			
+		} catch (NumberFormatException e) {
+			saveButton.setEnabled(false);
+			ExceptionHandler.handle(new AppException(OperationKey.PARSE_GUI, ErrorKey.INVALID_NUMBER_FORMAT, e));
+			
+		} catch (AppException e) {
+			saveButton.setEnabled(false);
+			ExceptionHandler.handle(e);
+		}
+	}
+	
+	/* The singleplayer saves folder, if it is in the usual place. */
+	private static File savesDirectory() {
+		
+		String appData = System.getenv("APPDATA");
+		File saves = new File(appData != null ? appData : System.getProperty("user.home"),
+				".minecraft" + File.separator + "saves");
+		
+		return saves.isDirectory() ? saves : null;
+	}
 	
 	private void generateJson() {
 		try {
@@ -306,6 +360,8 @@ public class DesignCreationDialog extends JPanel {
 		
 		saveButton.setText(Translations.INSTANCE.get(MessageKey.SAVE));
 		schematicButton.setText(Translations.INSTANCE.get(MessageKey.SCHEMATIC));
+		worldButton.setText(Translations.INSTANCE.get(MessageKey.WORLD));
+		worldButton.setToolTipText(Translations.INSTANCE.get(MessageKey.WORLD.tooltipKey()));
 		
 		nameLabel.setFont(AppWindow.MINECRAFT_FONT.deriveFont(AppWindow.BASE_FONT_SIZE));
 		compatibilityLabel.setFont(AppWindow.MINECRAFT_FONT.deriveFont(AppWindow.BASE_FONT_SIZE));
@@ -316,5 +372,6 @@ public class DesignCreationDialog extends JPanel {
 		
 		saveButton.setFont(AppWindow.MINECRAFT_FONT.deriveFont(AppWindow.BASE_FONT_SIZE));
 		schematicButton.setFont(AppWindow.MINECRAFT_FONT.deriveFont(AppWindow.BASE_FONT_SIZE));
+		worldButton.setFont(AppWindow.MINECRAFT_FONT.deriveFont(AppWindow.BASE_FONT_SIZE));
 	}
 }

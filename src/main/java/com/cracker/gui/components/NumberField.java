@@ -8,6 +8,10 @@ import javax.swing.JTextField;
 public class NumberField extends JTextField {
 	  
 	public NumberField(int columns) {
+		this(columns, false);
+	}
+	
+	public NumberField(int columns, boolean decimals) {
 		
 		super(columns);
 		
@@ -22,7 +26,7 @@ public class NumberField extends JTextField {
 	        	
 	          char c = e.getKeyChar();
 	          
-	          if (!Character.isDigit(c) && c != '-' && c != '\b') e.consume();
+	          if (!Character.isDigit(c) && c != '-' && c != '\b' && !(decimals && (c == '.' || c == ','))) e.consume();
 	        }
 	      }
 	    );

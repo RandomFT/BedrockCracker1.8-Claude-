@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -32,6 +33,7 @@ public class HopperHeader extends JPanel {
     private final InfoLabel tileEntitiesInfoLabel = new InfoLabel();
     
     private final JCheckBox useCoordsCheck = new JCheckBox();
+    private final JButton pickButton = new JButton();
     private final JTextField tileEntitiesField = new NumberField(5);
     
     private Consumer<Boolean> useCoordsListener;
@@ -40,6 +42,10 @@ public class HopperHeader extends JPanel {
     	useCoordsListener = listener;
     }
     
+    public void setPickListener(Runnable listener) {
+    	pickButton.addActionListener(e -> listener.run());
+    }
+
     public HopperHeader() {
     	
     	setLayout(new BorderLayout());
@@ -49,6 +55,9 @@ public class HopperHeader extends JPanel {
     	useCoordsPanel.setLayout(new BoxLayout(useCoordsPanel, BoxLayout.Y_AXIS));
     	useCoordsPanel.add(new UseCoordsPanel());
     	useCoordsPanel.add(new TileEntitiesPanel());
+    	JPanel pickPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    	pickPanel.add(pickButton);
+    	useCoordsPanel.add(pickPanel);
     	
     	add(hopperInfoLabel, BorderLayout.WEST);
     	add(useCoordsPanel, BorderLayout.EAST);
@@ -90,7 +99,13 @@ public class HopperHeader extends JPanel {
     	return useCoordsCheck.isSelected();
     }
     
-    public int getTileEntities() throws AppException {
+    /* Null if it is left empty: the design may know it. */
+    public Integer getTileEntities() throws AppException {
+    	// The field is disabled and empty when coordinates are not used
+    	if (!useCoordsCheck.isSelected()) return 0;
+
+    	if (tileEntitiesField.getText().isBlank()) return null;
+
     	try {
         	return Integer.parseInt(tileEntitiesField.getText().trim());
 	        
@@ -107,7 +122,18 @@ public class HopperHeader extends JPanel {
     	useCoordsCheck.setSelected(useCoordinates);
     	useCoordsListener.accept(useCoordinates);
     	refreshPlaceholders();
-    	tileEntitiesField.setText(Integer.toString(tileEntities));
+    	setTileEntities(tileEntities);
+    }
+
+    public void setTileEntities(Integer tileEntities) {
+    	tileEntitiesField.setText(tileEntities == null ? "" : Integer.toString(tileEntities));
+    }
+
+    /* Ticks "use coordinates", as if the user had done it. */
+    public void useCoordinates() {
+    	useCoordsCheck.setSelected(true);
+    	useCoordsListener.accept(true);
+    	refreshPlaceholders();
     }
     
     private void refreshPlaceholders() {
@@ -117,6 +143,9 @@ public class HopperHeader extends JPanel {
     
     public void updateTranslations() {
     	
+	    pickButton.setText(Translations.INSTANCE.get(MessageKey.PICK_HOPPERS));
+	    pickButton.setToolTipText(Translations.INSTANCE.get(MessageKey.PICK_HOPPERS.tooltipKey()));
+
 	    hopperInfoLabel.setText(Translations.INSTANCE.get(MessageKey.HOPPER_READINGS));
 	    hopperInfoLabel.setToolTipIcon(null);
 	    hopperInfoLabel.setToolTipTitle(Translations.INSTANCE.get(MessageKey.HOPPER_READINGS));

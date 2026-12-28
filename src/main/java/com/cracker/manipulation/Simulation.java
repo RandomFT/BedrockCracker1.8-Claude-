@@ -5,6 +5,7 @@ import com.cracker.minecraft.ChunkData;
 import com.cracker.minecraft.ChunkPos;
 import com.cracker.design.Design;
 import com.cracker.exception.AppException;
+import com.cracker.settings.MobSpawningSettings;
 import com.cracker.settings.Settings;
 import com.cracker.translation.ErrorKey;
 import com.cracker.translation.OperationKey;
@@ -24,6 +25,7 @@ public class Simulation {
     private static final int GAMETICK_LIMIT = 6000;
     
     private Rand random;
+    private MobSpawning18 spawning18;
 
     private int advanceTimes;
     private int gametickDelay;
@@ -48,6 +50,7 @@ public class Simulation {
     private final boolean mobSpawning;
     private final Map<MobType,Boolean> switches;
     private final ChunkPos controlChunkPos;
+    private final MobSpawningSettings mobSettings;
     private final BlockPos bedrockPos;
     private final int instantLineCalls;
     private final int renderDistance;
@@ -82,6 +85,7 @@ public class Simulation {
         defaultDelay = settings.designSettings().defaultDelay();
         instantLineCalls = settings.designSettings().instantLineCalls();
         
+        mobSettings = settings.mobSpawningSettings();
         mobSpawning = settings.mobSpawningSettings().mobSpawning();
         switches = settings.mobSpawningSettings().switches();
         controlChunkPos = settings.mobSpawningSettings().controlChunkPos();
@@ -138,6 +142,17 @@ public class Simulation {
 	 */
     
     public void simulate() throws AppException {
+        try {
+            if (mobSpawning && version == MinecraftVersion.v1_8_to_1_8_9) {
+                spawning18 = new MobSpawning18(design, mobSettings, playerNumber);
+            }
+            searchTarget();
+        } catch (MobSpawning18.SpawnException e) {
+            throw new AppException(OperationKey.SIMULATION, ErrorKey.MOB_SPAWNING, e.getMessage());
+        }
+    }
+
+    private void searchTarget() throws AppException {
     	
     	random = Rand.ofInternalSeed(Reversal.lcg, reversedSeed);
 
@@ -257,6 +272,11 @@ public class Simulation {
     private void mobSpawningSim() {
     	
     	if (!mobSpawning) return;
+
+    	if (spawning18 != null) {
+    		spawning18.tick(random);
+    		return;
+    	}
     	
     	if (mobSpawningChunks.isEmpty()) {
             

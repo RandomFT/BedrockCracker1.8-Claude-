@@ -8,9 +8,12 @@ import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 
+import com.cracker.design.Design;
 import com.cracker.exception.AppException;
 import com.cracker.gui.components.BottomBar;
 import com.cracker.gui.components.ScrollPane;
+import com.cracker.minecraft.ChunkPos;
+import com.cracker.minecraft.MinecraftVersion;
 import com.cracker.settings.Settings;
 
 @SuppressWarnings("serial")
@@ -93,6 +96,18 @@ public class SettingsPanel extends JPanel {
     	    	pillarSettingsPanel.parseSettings(),
     	    	designSettingsPanel.parseSettings(),
     	    	mobSpawningSettingsPanel.parseSettings());
+    }
+    
+    public Design selectedDesign() {
+    	return designSettingsPanel.selectedDesign();
+    }
+    
+    public ChunkPos typedControlChunk() {
+    	return mobSpawningSettingsPanel.typedControlChunk();
+    }
+    
+    public MinecraftVersion selectedVersion() {
+    	return minecraftSettingsPanel.selectedVersion();
     }
     
     public void loadSettings(Settings settings) {

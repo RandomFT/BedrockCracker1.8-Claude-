@@ -11,6 +11,8 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import com.cracker.gui.components.ScrollPane;
+import com.cracker.minecraft.BlockPos;
+import com.cracker.minecraft.MinecraftVersion;
 import com.cracker.settings.ReversalSettings;
 import com.cracker.exception.AppException;
 import com.cracker.gui.components.BottomBar;
@@ -29,6 +31,17 @@ public class ReversalPanel extends JPanel {
 
   public void setDevMode(Boolean dev) {
     testButton.setVisible(dev);
+  }
+
+  public void setPickListener(Runnable listener) {
+    hopperHeader.setPickListener(listener);
+  }
+
+  /* Coordinates chosen on the design; the tile entity count can still be typed over. */
+  public void loadHoppers(List<BlockPos> blocks, MinecraftVersion version, int tileEntities) {
+    hopperHeader.useCoordinates();
+    hopperHeader.setTileEntities(tileEntities);
+    hopperGrid.loadBlocks(blocks, version);
   }
 
   public void setRunListener(Runnable listener) {

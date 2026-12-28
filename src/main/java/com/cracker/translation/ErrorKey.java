@@ -4,10 +4,23 @@ public enum ErrorKey {
 
 	NO_SEED_FOUND(".noSeedFound"),
 	
+	MOB_SPAWNING(".mobSpawning"),
+
 	PILLAR_TOO_SHORT(".pillarTooShort"),
 	PILLAR_TOO_TALL(".pillarTooTall"),
 	
 	READING_TOO_BIG(".readingTooBig"),
+	DUPLICATE_HOPPERS(".duplicateHoppers"),
+	SEVERAL_HOPPER_ORDERS(".severalHopperOrders"),
+	
+	NO_END_REGIONS(".noEndRegions"),
+	MISSING_CHUNKS(".missingChunks"),
+	UNSUPPORTED_WORLD(".unsupportedWorld"),
+	
+	NO_DESIGN_SELECTED(".noDesignSelected"),
+	OLD_DESIGN(".oldDesign"),
+	NOT_ENOUGH_HOPPERS(".notEnoughHoppers"),
+	NO_TILE_ENTITY_COUNT(".noTileEntityCount"),
 	
 	INVALID_TEXTURE(".invalidTexture"),
 	INVALID_NUMBER_FORMAT(".invalidNumberFormat"),
